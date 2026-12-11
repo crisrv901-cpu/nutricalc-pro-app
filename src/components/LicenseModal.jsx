@@ -1,22 +1,38 @@
 import React, { useState } from 'react';
 import { CheckCircle2, KeyRound, ShieldCheck, Sparkles, X } from 'lucide-react';
-import { validateLicenseKey } from '../utils/storage';
+import { validateLicense } from '../utils/storage';
 
 export default function LicenseModal({ license, onActivate, onDeactivate, onClose }) {
+  const [holder, setHolder] = useState(license.holder || '');
   const [inputKey, setInputKey] = useState(license.key || '');
   const [error, setError] = useState('');
+  const [isChecking, setIsChecking] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!validateLicenseKey(inputKey)) {
-      setError(
-        'Clave inválida. Usa una clave válida como VITAKIT-PRO-2026 o formato NUTRI-XXXX-XXXX.'
-      );
+    const cleanHolder = holder.trim();
+    const cleanKey = inputKey.trim().toUpperCase();
+
+    if (!cleanHolder || !cleanKey) {
+      setError('Ingresa tanto el correo o nombre del titular como la clave de licencia.');
       return;
     }
+
+    setIsChecking(true);
     setError('');
-    onActivate(inputKey);
-    onClose();
+    try {
+      const isValid = await validateLicense(cleanHolder, cleanKey);
+      if (!isValid) {
+        setError(
+          'La clave no coincide con el titular ingresado. Verifica que el correo o nombre completo y la clave coincidan exactamente con tu compra.'
+        );
+        return;
+      }
+      onActivate(cleanHolder, cleanKey);
+      onClose();
+    } finally {
+      setIsChecking(false);
+    }
   };
 
   return (
@@ -26,7 +42,7 @@ export default function LicenseModal({ license, onActivate, onDeactivate, onClos
           <div className="flex items-center gap-2">
             <KeyRound className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
             <h3 className="text-base font-bold text-slate-900 dark:text-white">
-              {license.active ? 'Licencia Pro Activa' : 'Activar NutriCalc Pro'}
+              {license.active ? 'Licencia Pro Activa' : 'Activar Licencia Pro'}
             </h3>
           </div>
           <button
@@ -45,6 +61,9 @@ export default function LicenseModal({ license, onActivate, onDeactivate, onClos
                 <ShieldCheck className="w-5 h-5" />
                 <span className="text-sm font-bold">Todas las funciones Pro desbloqueadas</span>
               </div>
+              <p className="text-xs text-emerald-700 dark:text-emerald-300/90">
+                Titular: <strong>{license.holder}</strong>
+              </p>
               <p className="text-xs text-emerald-700 dark:text-emerald-300/80">
                 Clave activa: <strong className="font-mono">{license.key}</strong>
               </p>
@@ -77,7 +96,7 @@ export default function LicenseModal({ license, onActivate, onDeactivate, onClos
                   </li>
                   <li className="flex items-center gap-2">
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                    Carga de logo y firma personalizada del especialista
+                    Logo, sello y firma personalizada del especialista
                   </li>
                 </ul>
               </div>
@@ -85,7 +104,23 @@ export default function LicenseModal({ license, onActivate, onDeactivate, onClos
               <form onSubmit={handleSubmit} className="space-y-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
-                    Clave de activación
+                    Correo electrónico o Nombre completo del titular
+                  </label>
+                  <input
+                    type="text"
+                    value={holder}
+                    onChange={(e) => {
+                      setHolder(e.target.value);
+                      setError('');
+                    }}
+                    placeholder="ej. dra.valeria@clinica.com"
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                    Clave de Licencia Pro
                   </label>
                   <input
                     type="text"
@@ -94,31 +129,18 @@ export default function LicenseModal({ license, onActivate, onDeactivate, onClos
                       setInputKey(e.target.value);
                       setError('');
                     }}
-                    placeholder="VITAKIT-PRO-2026"
+                    placeholder="NUTRI-XXXX-XXXX-XXXX"
                     className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-mono uppercase text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
                   />
                   {error && <p className="text-xs text-rose-600 mt-1.5">{error}</p>}
                 </div>
 
-                <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
-                  <span>Clave de prueba:</span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setInputKey('VITAKIT-PRO-2026');
-                      setError('');
-                    }}
-                    className="font-mono font-semibold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
-                  >
-                    VITAKIT-PRO-2026
-                  </button>
-                </div>
-
                 <button
                   type="submit"
-                  className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition cursor-pointer"
+                  disabled={isChecking}
+                  className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-sm font-semibold transition cursor-pointer"
                 >
-                  Activar Licencia Pro
+                  {isChecking ? 'Validando licencia...' : 'Activar Licencia Pro'}
                 </button>
               </form>
             </>

@@ -15,8 +15,7 @@ Mini-app **100% Local-First** diseñada para nutricionistas y consulta clínica.
   - **WhatsApp:** Resumen formateado listo para enviar al paciente.
 - **Modelo Freemium Local:**
   - **Lite (Gratis):** Cálculos completos, hasta 3 pacientes en historial local y PDF con marca de agua discreta.
-  - **Pro:** Historial ilimitado, PDF sin marca de agua y carga de logo + firma personalizada.
-  - Clave de prueba: `VITAKIT-PRO-2026` o formato `NUTRI-XXXX-XXXX`.
+  - **Pro:** Historial ilimitado con respaldo `.json`, PDF sin marca de agua y carga de logo, sello y firma personalizada (validación offline SHA-256 vinculada al titular).
 
 ## Desarrollo, Pruebas y Despliegue
 

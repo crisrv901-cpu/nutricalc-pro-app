@@ -20,6 +20,7 @@ import {
   savePatients,
   saveSpecialist,
   saveTheme,
+  validateLicense,
 } from './utils/storage';
 
 export default function App() {
@@ -44,6 +45,19 @@ export default function App() {
     }
     saveTheme(theme);
   }, [theme]);
+
+  useEffect(() => {
+    if (!license.active) return;
+    let cancelled = false;
+    validateLicense(license.holder, license.key).then((valid) => {
+      if (!cancelled && !valid) {
+        setLicense(clearLicense());
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [license.active, license.holder, license.key]);
 
   useEffect(() => {
     if (!toast) return;
@@ -117,14 +131,27 @@ export default function App() {
     showToast('Registro eliminado del historial.');
   };
 
+  const handleImportPatients = (importedRecords) => {
+    const byId = new Map(patients.map((p) => [p.id, p]));
+    importedRecords.forEach((rec) => {
+      byId.set(rec.id, rec);
+    });
+    const nextList = Array.from(byId.values()).sort(
+      (a, b) => new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0)
+    );
+    setPatients(nextList);
+    savePatients(nextList);
+    showToast(`Respaldo importado: ${importedRecords.length} evaluaciones restauradas.`);
+  };
+
   const handleResetNewPatient = () => {
     setPatient({ ...DEFAULT_PATIENT, id: null, name: '' });
     setMacros(DEFAULT_MACROS);
     showToast('Formulario listo para nuevo paciente.');
   };
 
-  const handleActivateLicense = (key) => {
-    const next = saveLicense(key);
+  const handleActivateLicense = (holder, key) => {
+    const next = saveLicense(holder, key);
     setLicense(next);
     if (next.active) {
       showToast('¡Licencia Pro activada! Funciones completas desbloqueadas.');
@@ -140,6 +167,7 @@ export default function App() {
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors">
       <Header
         isPro={license.active}
+        licenseHolder={license.holder}
         patientCount={patients.length}
         theme={theme}
         onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
@@ -229,6 +257,7 @@ export default function App() {
           isPro={license.active}
           onLoadPatient={handleLoadPatient}
           onDeletePatient={handleDeletePatient}
+          onImportPatients={handleImportPatients}
           onClose={() => setActiveModal(null)}
           onOpenLicense={() => setActiveModal('license')}
         />

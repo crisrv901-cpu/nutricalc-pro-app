@@ -83,39 +83,71 @@ export function savePatients(list) {
   localStorage.setItem(KEYS.PATIENTS, JSON.stringify(list));
 }
 
-export function validateLicenseKey(rawKey) {
-  const normalized = String(rawKey || '').trim().toUpperCase();
-  if (!normalized) return false;
-  if (normalized === 'VITAKIT-PRO-2026') return true;
-  if (/^NUTRI-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(normalized)) return true;
-  return false;
+const LICENSE_SECRET_PREFIX = 'VITAKIT-STUDIO-PERU-2026-SECRET';
+
+async function sha256HexUpper(text) {
+  const bytes = new TextEncoder().encode(text);
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('')
+    .toUpperCase();
+}
+
+export async function computeLicenseKey(prefix, clientInput) {
+  const normalizedClient = String(clientInput || '').trim().toLowerCase();
+  if (!normalizedClient) return '';
+  const hash = await sha256HexUpper(`${LICENSE_SECRET_PREFIX}|${prefix}|${normalizedClient}`);
+  return `${prefix}-${hash.slice(0, 4)}-${hash.slice(4, 8)}-${hash.slice(8, 12)}`;
+}
+
+export async function validateLicense(clientInput, rawKey) {
+  const normalizedClient = String(clientInput || '').trim().toLowerCase();
+  const normalizedKey = String(rawKey || '').trim().toUpperCase();
+  if (!normalizedClient || !normalizedKey) return false;
+
+  const [expectedNutri, expectedPack] = await Promise.all([
+    computeLicenseKey('NUTRI', normalizedClient),
+    computeLicenseKey('PACKCLINICO', normalizedClient),
+  ]);
+
+  return normalizedKey === expectedNutri || normalizedKey === expectedPack;
 }
 
 export function loadLicense() {
   try {
     const raw = localStorage.getItem(KEYS.LICENSE);
-    if (!raw) return { active: false, key: '' };
+    if (!raw) return { isPro: false, active: false, holder: '', key: '' };
     const parsed = JSON.parse(raw);
+    const active = Boolean((parsed?.isPro || parsed?.active) && parsed?.holder && parsed?.key);
     return {
-      active: Boolean(parsed?.active && validateLicenseKey(parsed?.key)),
-      key: parsed?.key || '',
+      isPro: active,
+      active,
+      holder: active ? String(parsed.holder).trim() : '',
+      key: active ? String(parsed.key).trim().toUpperCase() : '',
     };
   } catch {
-    return { active: false, key: '' };
+    return { isPro: false, active: false, holder: '', key: '' };
   }
 }
 
-export function saveLicense(key) {
-  const normalized = String(key || '').trim().toUpperCase();
-  const active = validateLicenseKey(normalized);
-  const payload = { active, key: active ? normalized : '' };
+export function saveLicense(holder, key) {
+  const cleanHolder = String(holder || '').trim();
+  const normalizedKey = String(key || '').trim().toUpperCase();
+  const active = Boolean(cleanHolder && normalizedKey);
+  const payload = {
+    isPro: active,
+    active,
+    holder: active ? cleanHolder : '',
+    key: active ? normalizedKey : '',
+  };
   localStorage.setItem(KEYS.LICENSE, JSON.stringify(payload));
   return payload;
 }
 
 export function clearLicense() {
   localStorage.removeItem(KEYS.LICENSE);
-  return { active: false, key: '' };
+  return { isPro: false, active: false, holder: '', key: '' };
 }
 
 export function loadTheme() {

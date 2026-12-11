@@ -1,5 +1,5 @@
-import React from 'react';
-import { ArrowUpRight, History, Lock, Trash2, X } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { ArrowUpRight, Download, History, Lock, Trash2, Upload, X } from 'lucide-react';
 import { FREE_PATIENT_LIMIT } from '../utils/storage';
 
 export default function HistoryModal({
@@ -7,9 +7,59 @@ export default function HistoryModal({
   isPro,
   onLoadPatient,
   onDeletePatient,
+  onImportPatients,
   onClose,
   onOpenLicense,
 }) {
+  const fileInputRef = useRef(null);
+  const [backupError, setBackupError] = useState('');
+
+  const handleExportBackup = () => {
+    const payload = {
+      app: 'NutriCalc',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      patients,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+      type: 'application/json',
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `nutricalc-respaldo-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImportFile = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setBackupError('');
+
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const list = Array.isArray(parsed) ? parsed : parsed?.patients;
+      if (!Array.isArray(list)) {
+        setBackupError('El archivo no tiene un formato de respaldo válido.');
+        return;
+      }
+      const valid = list.filter(
+        (item) => item && typeof item === 'object' && item.id && item.patient && item.summary
+      );
+      if (valid.length === 0) {
+        setBackupError('No se encontraron evaluaciones válidas en el archivo.');
+        return;
+      }
+      onImportPatients(valid);
+    } catch {
+      setBackupError('No se pudo leer el archivo JSON seleccionado.');
+    }
+  };
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
       <div className="w-full max-w-2xl rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden">
@@ -118,6 +168,43 @@ export default function HistoryModal({
               </button>
             </div>
           )}
+        </div>
+
+        {/* Respaldo Local Preventivo (.json) */}
+        <div className="px-5 py-3 border-t border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/80 flex flex-wrap items-center justify-between gap-2">
+          <div className="text-[11px] text-slate-500 dark:text-slate-400">
+            {backupError ? (
+              <span className="text-rose-600 dark:text-rose-400 font-medium">{backupError}</span>
+            ) : (
+              <span>Respaldo preventivo en tu dispositivo</span>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={patients.length === 0}
+              onClick={handleExportBackup}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-50 text-xs font-medium transition cursor-pointer disabled:cursor-not-allowed"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Exportar Respaldo (.json)
+            </button>
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-medium transition cursor-pointer"
+            >
+              <Upload className="w-3.5 h-3.5" />
+              Importar Respaldo
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="application/json,.json"
+              className="hidden"
+              onChange={handleImportFile}
+            />
+          </div>
         </div>
       </div>
     </div>
