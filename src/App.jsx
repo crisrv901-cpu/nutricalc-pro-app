@@ -12,6 +12,7 @@ import {
   DEFAULT_MACROS,
   DEFAULT_PATIENT,
   FREE_PATIENT_LIMIT,
+  isOfflineLicenseKey,
   loadLicense,
   loadPatients,
   loadSpecialist,
@@ -21,6 +22,7 @@ import {
   saveSpecialist,
   saveTheme,
   validateLicense,
+  validateOfflineLicense,
 } from './utils/storage';
 
 export default function App() {
@@ -46,10 +48,40 @@ export default function App() {
     saveTheme(theme);
   }, [theme]);
 
+  // Activación automática por Magic Link (?titular=...&clave=...)
   useEffect(() => {
-    if (!license.active) return;
+    const params = new URLSearchParams(window.location.search);
+    const titular = params.get('titular')?.trim() || '';
+    const clave = params.get('clave')?.trim() || '';
+    if (!titular || !clave) return;
+
     let cancelled = false;
-    validateLicense(license.holder, license.key).then((valid) => {
+    validateLicense(titular, clave).then((result) => {
+      if (cancelled) return;
+      if (result.valid) {
+        const next = saveLicense(titular, clave, result.source);
+        setLicense(next);
+        params.delete('titular');
+        params.delete('clave');
+        const remaining = params.toString();
+        const cleanUrl = `${window.location.pathname}${remaining ? `?${remaining}` : ''}${window.location.hash}`;
+        window.history.replaceState({}, '', cleanUrl);
+        showToast(`¡Licencia Pro activada automáticamente para ${next.holder}!`);
+      } else {
+        showToast(result.error || 'El enlace de activación no es válido.', 'warning');
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Revalidación offline en segundo plano solo para claves locales (NUTRI- / PACKCLINICO-)
+  useEffect(() => {
+    if (!license.active || !isOfflineLicenseKey(license.key)) return;
+    let cancelled = false;
+    validateOfflineLicense(license.holder, license.key).then((valid) => {
       if (!cancelled && !valid) {
         setLicense(clearLicense());
       }
@@ -150,8 +182,8 @@ export default function App() {
     showToast('Formulario listo para nuevo paciente.');
   };
 
-  const handleActivateLicense = (holder, key) => {
-    const next = saveLicense(holder, key);
+  const handleActivateLicense = (holder, key, source = 'offline') => {
+    const next = saveLicense(holder, key, source);
     setLicense(next);
     if (next.active) {
       showToast('¡Licencia Pro activada! Funciones completas desbloqueadas.');

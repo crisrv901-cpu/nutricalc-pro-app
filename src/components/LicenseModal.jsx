@@ -21,14 +21,15 @@ export default function LicenseModal({ license, onActivate, onDeactivate, onClos
     setIsChecking(true);
     setError('');
     try {
-      const isValid = await validateLicense(cleanHolder, cleanKey);
-      if (!isValid) {
+      const result = await validateLicense(cleanHolder, cleanKey);
+      if (!result.valid) {
         setError(
-          'La clave no coincide con el titular ingresado. Verifica que el correo o nombre completo y la clave coincidan exactamente con tu compra.'
+          result.error ||
+            'La clave no coincide con el titular ingresado. Verifica que el correo o nombre completo y la clave coincidan exactamente con tu compra.'
         );
         return;
       }
-      onActivate(cleanHolder, cleanKey);
+      onActivate(cleanHolder, cleanKey, result.source);
       onClose();
     } finally {
       setIsChecking(false);
@@ -129,7 +130,7 @@ export default function LicenseModal({ license, onActivate, onDeactivate, onClos
                       setInputKey(e.target.value);
                       setError('');
                     }}
-                    placeholder="NUTRI-XXXX-XXXX-XXXX"
+                    placeholder="NUTRI-XXXX-XXXX-XXXX o clave de pasarela"
                     className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-mono uppercase text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
                   />
                   {error && <p className="text-xs text-rose-600 mt-1.5">{error}</p>}
