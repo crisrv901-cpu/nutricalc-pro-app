@@ -7,12 +7,21 @@ const KEYS = {
   THEME: 'nutricalc_theme_v1',
 };
 
+export const DEFAULT_SIGNATURE_LAYOUT = {
+  sealScale: 100,
+  sigScale: 100,
+  sigOffsetX: 0,
+  sigOffsetY: -6,
+};
+
 export const DEFAULT_SPECIALIST = {
   name: 'Lic. Valeria Mendoza',
   specialty: 'Nutricionista Clínica · CNP 6482',
   phone: '+51 987 654 321 · @nutri.valeria',
   logoBase64: '',
+  sealBase64: '',
   signatureBase64: '',
+  signatureLayout: DEFAULT_SIGNATURE_LAYOUT,
 };
 
 export const DEFAULT_PATIENT = {
@@ -41,7 +50,15 @@ export function loadSpecialist() {
   try {
     const raw = localStorage.getItem(KEYS.SPECIALIST);
     if (!raw) return DEFAULT_SPECIALIST;
-    return { ...DEFAULT_SPECIALIST, ...JSON.parse(raw) };
+    const parsed = JSON.parse(raw);
+    return {
+      ...DEFAULT_SPECIALIST,
+      ...parsed,
+      signatureLayout: {
+        ...DEFAULT_SIGNATURE_LAYOUT,
+        ...(parsed?.signatureLayout || {}),
+      },
+    };
   } catch {
     return DEFAULT_SPECIALIST;
   }

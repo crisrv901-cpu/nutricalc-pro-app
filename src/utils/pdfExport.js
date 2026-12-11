@@ -1,4 +1,5 @@
 import { CLINICAL_GOALS } from './clinicalCalculations';
+import { DEFAULT_SIGNATURE_LAYOUT } from './storage';
 
 function detectImageFormat(base64) {
   if (!base64) return 'PNG';
@@ -6,6 +7,20 @@ function detectImageFormat(base64) {
     return 'JPEG';
   }
   return 'PNG';
+}
+
+function getContainedSize(base64, maxW, maxH) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const w = img.naturalWidth || maxW;
+      const h = img.naturalHeight || maxH;
+      const scale = Math.min(maxW / w, maxH / h);
+      resolve({ w: w * scale, h: h * scale });
+    };
+    img.onerror = () => resolve({ w: maxW, h: maxH });
+    img.src = base64;
+  });
 }
 
 export async function exportClinicalReportPdf({ patient, metrics, specialist, isPro }) {
@@ -286,22 +301,66 @@ export async function exportClinicalReportPdf({ patient, metrics, specialist, is
 
   y += notesBoxHeight + 14;
 
-  // --- 6. Firma del Especialista ---
+  // --- 6. Sello y Firma del Especialista ---
   const sigY = Math.min(y, pageHeight - 36);
+  const sigLineWidth = 55;
+  const sigCenterX = pageWidth - margin - sigLineWidth / 2;
+  const boxCenterY = sigY - 10.5;
+  const layout = {
+    ...DEFAULT_SIGNATURE_LAYOUT,
+    ...(specialist?.signatureLayout || {}),
+  };
+  const sealFactor = (Number(layout.sealScale) || 100) / 100;
+  const sigFactor = (Number(layout.sigScale) || 100) / 100;
+  const offsetXmm = ((Number(layout.sigOffsetX) || 0) / 100) * 50;
+  const offsetYmm = ((Number(layout.sigOffsetY) || 0) / 100) * 21;
+
+  if (isPro && specialist?.sealBase64) {
+    try {
+      const fmt = detectImageFormat(specialist.sealBase64);
+      const { w, h } = await getContainedSize(
+        specialist.sealBase64,
+        42 * sealFactor,
+        18 * sealFactor
+      );
+      doc.addImage(
+        specialist.sealBase64,
+        fmt,
+        sigCenterX - w / 2,
+        boxCenterY - h / 2,
+        w,
+        h
+      );
+    } catch {
+      // Ignore malformed image
+    }
+  }
   if (isPro && specialist?.signatureBase64) {
     try {
       const fmt = detectImageFormat(specialist.signatureBase64);
-      doc.addImage(specialist.signatureBase64, fmt, pageWidth - margin - 45, sigY - 14, 40, 13);
+      const { w, h } = await getContainedSize(
+        specialist.signatureBase64,
+        42 * sigFactor,
+        15 * sigFactor
+      );
+      doc.addImage(
+        specialist.signatureBase64,
+        fmt,
+        sigCenterX + offsetXmm - w / 2,
+        boxCenterY + offsetYmm - h / 2,
+        w,
+        h
+      );
     } catch {
       // Ignore malformed image
     }
   }
   doc.setDrawColor(148, 163, 184);
-  doc.line(pageWidth - margin - 55, sigY, pageWidth - margin, sigY);
+  doc.line(pageWidth - margin - sigLineWidth, sigY, pageWidth - margin, sigY);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.5);
   doc.setTextColor(71, 85, 105);
-  doc.text(specialist?.name || 'Firma del Especialista', pageWidth - margin - 27.5, sigY + 4.5, {
+  doc.text(specialist?.name || 'Firma del Especialista', sigCenterX, sigY + 4.5, {
     align: 'center',
   });
 
