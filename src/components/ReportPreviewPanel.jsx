@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import {
   FileDown,
-  MessageCircle,
+  Share2,
+  Printer,
   Scale,
   HeartPulse,
   Sparkles,
@@ -50,43 +51,53 @@ export default function ReportPreviewPanel({ patient, metrics, specialist, isPro
   return (
     <div className="space-y-4 lg:sticky lg:top-22">
       {/* Action Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 shadow-xs">
+      <div className="no-print flex flex-wrap items-center justify-between gap-2.5 bg-white dark:bg-[#111827] border border-[#CBD5E1] dark:border-slate-800 rounded-2xl p-3.5 shadow-2xs">
         <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-            Vista Previa en Vivo
+          <p className="text-xs font-bold uppercase tracking-wider text-[#115E59] dark:text-teal-400">
+            Plan e Informe Clínico
           </p>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Informe Nutricional Clínico
+            Desglose de macros, observaciones y exportación A4
           </p>
         </div>
 
-        <div className="flex items-center gap-2 w-full sm:w-auto">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-[#CBD5E1] dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-semibold transition cursor-pointer"
+            title="Imprimir informe en A4"
+          >
+            <Printer className="w-4 h-4" />
+            Imprimir
+          </button>
+
           <button
             type="button"
             onClick={handleExportPdf}
             disabled={isExportingPdf}
-            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-semibold transition shadow-xs cursor-pointer"
+            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0F172A] hover:bg-slate-800 dark:bg-[#115E59] dark:hover:opacity-90 disabled:opacity-60 text-white text-xs font-semibold transition shadow-2xs cursor-pointer"
           >
             <FileDown className="w-4 h-4" />
-            {isExportingPdf ? 'Generando PDF...' : 'Exportar PDF A4'}
+            {isExportingPdf ? 'Generando PDF...' : 'Guardar PDF'}
           </button>
 
           <a
             href={whatsappUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border border-emerald-600/30 bg-emerald-50 dark:bg-emerald-900/30 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-xs font-semibold transition"
+            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border border-teal-600/30 bg-teal-50 dark:bg-teal-950/50 text-[#115E59] dark:text-teal-300 hover:bg-teal-100 dark:hover:bg-teal-900/50 text-xs font-semibold transition"
           >
-            <MessageCircle className="w-4 h-4" />
+            <Share2 className="w-4 h-4" />
             Enviar por WhatsApp
           </a>
         </div>
       </div>
 
       {/* Clinical Sheet Card */}
-      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
-        {/* Top emerald accent */}
-        <div className="h-1.5 bg-emerald-600" />
+      <div className="print-card rounded-2xl border border-[#CBD5E1] dark:border-slate-800 bg-white dark:bg-[#111827] shadow-2xs overflow-hidden">
+        {/* Top clinical accent */}
+        <div className="h-1.5 bg-[#115E59]" />
 
         <div className="p-5 sm:p-6 space-y-6">
           {/* Specialist & Patient Header */}

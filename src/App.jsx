@@ -1,12 +1,16 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ClipboardList, FileText } from 'lucide-react';
+import { History, PieChart, Scale, ShieldCheck } from 'lucide-react';
 import Header from './components/Header';
+import QuickActionsBar from './components/QuickActionsBar';
+import KpiSummaryGrid from './components/KpiSummaryGrid';
 import EvaluationPanel from './components/EvaluationPanel';
 import ReportPreviewPanel from './components/ReportPreviewPanel';
 import SpecialistModal from './components/SpecialistModal';
 import HistoryModal from './components/HistoryModal';
 import LicenseModal from './components/LicenseModal';
 import { calculateClinicalMetrics } from './utils/clinicalCalculations';
+import { exportClinicalReportPdf } from './utils/pdfExport';
+import { buildWhatsAppUrl } from './utils/whatsapp';
 import {
   clearLicense,
   DEFAULT_MACROS,
@@ -195,54 +199,68 @@ export default function App() {
     showToast('Licencia Pro desactivada en este dispositivo.');
   };
 
+  const whatsappUrl = useMemo(
+    () => buildWhatsAppUrl({ patient, metrics, specialist }),
+    [patient, metrics, specialist]
+  );
+
+  const handleNewEvaluationFocus = () => {
+    handleResetNewPatient();
+    setMobileTab('evaluation');
+    setTimeout(() => {
+      document.getElementById('patient-name-input')?.focus();
+    }, 60);
+  };
+
+  const handleFocusObservations = () => {
+    setMobileTab('evaluation');
+    setTimeout(() => {
+      const textarea = document.getElementById('clinical-notes-textarea');
+      if (textarea) {
+        textarea.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        textarea.focus();
+      }
+    }, 80);
+  };
+
+  const handleQuickExportPdf = () => {
+    exportClinicalReportPdf({ patient, metrics, specialist, isPro: license.active });
+  };
+
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors">
+    <div className="min-h-screen bg-[#F1F5F9] dark:bg-[#090D16] text-slate-900 dark:text-slate-100 transition-colors">
       <Header
         isPro={license.active}
         licenseHolder={license.holder}
+        specialistName={specialist.name}
+        patientName={patient.name}
+        patients={patients}
         patientCount={patients.length}
         theme={theme}
+        activeTab={mobileTab}
+        onSelectTab={setMobileTab}
+        onLoadPatient={handleLoadPatient}
         onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
         onOpenSpecialist={() => setActiveModal('specialist')}
         onOpenHistory={() => setActiveModal('history')}
         onOpenLicense={() => setActiveModal('license')}
       />
 
-      {/* Mobile Quick Tabs */}
-      <div className="lg:hidden sticky top-16 z-20 bg-slate-50/95 dark:bg-slate-950/95 backdrop-blur-xs border-b border-slate-200 dark:border-slate-800 px-4 py-2">
-        <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-200/70 dark:bg-slate-800">
-          <button
-            type="button"
-            onClick={() => setMobileTab('evaluation')}
-            className={`inline-flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-bold transition cursor-pointer ${
-              mobileTab === 'evaluation'
-                ? 'bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-400 shadow-xs'
-                : 'text-slate-600 dark:text-slate-400'
-            }`}
-          >
-            <ClipboardList className="w-4 h-4" />
-            Evaluación
-          </button>
-          <button
-            type="button"
-            onClick={() => setMobileTab('report')}
-            className={`inline-flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-bold transition cursor-pointer ${
-              mobileTab === 'report'
-                ? 'bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-400 shadow-xs'
-                : 'text-slate-600 dark:text-slate-400'
-            }`}
-          >
-            <FileText className="w-4 h-4" />
-            Informe ({metrics.targetCalories} kcal)
-          </button>
-        </div>
-      </div>
+      {/* Main Clinical Workspace */}
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 lg:py-8 pb-24 md:pb-8 space-y-5 lg:space-y-6">
+        <QuickActionsBar
+          onNewEvaluation={handleNewEvaluationFocus}
+          onFocusObservations={handleFocusObservations}
+          onExportPdf={handleQuickExportPdf}
+          whatsappUrl={whatsappUrl}
+          onOpenHistory={() => setActiveModal('history')}
+        />
 
-      {/* Main Split Workspace */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
+        <KpiSummaryGrid patient={patient} metrics={metrics} patients={patients} />
+
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div
-            className={`lg:col-span-6 ${
+            className={`no-print lg:col-span-5 ${
               mobileTab === 'evaluation' ? 'block' : 'hidden lg:block'
             }`}
           >
@@ -258,7 +276,7 @@ export default function App() {
           </div>
 
           <div
-            className={`lg:col-span-6 ${
+            className={`print-only-full lg:col-span-7 ${
               mobileTab === 'report' ? 'block' : 'hidden lg:block'
             }`}
           >
@@ -271,6 +289,47 @@ export default function App() {
           </div>
         </div>
       </main>
+
+      {/* Mobile Floating Bottom Navigation (< 768px) */}
+      <nav
+        aria-label="Navegación móvil"
+        className="no-print fixed bottom-3 inset-x-4 z-40 bg-slate-900 text-white rounded-full shadow-lg px-2 py-1.5 grid grid-cols-4 gap-1 md:hidden"
+      >
+        {[
+          { id: 'evaluation', label: 'Evaluar', icon: Scale },
+          { id: 'report', label: 'Macros y Plan', icon: PieChart },
+          { id: 'history', label: 'Historial', icon: History },
+          { id: 'profile', label: 'Perfil', icon: ShieldCheck },
+        ].map((item) => {
+          const Icon = item.icon;
+          const isActive = mobileTab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => {
+                if (item.id === 'history') {
+                  setActiveModal('history');
+                  return;
+                }
+                if (item.id === 'profile') {
+                  setActiveModal('specialist');
+                  return;
+                }
+                setMobileTab(item.id);
+              }}
+              className={`flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-full text-[10px] font-semibold transition cursor-pointer ${
+                isActive
+                  ? 'bg-[#115E59] text-white'
+                  : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              <Icon className="w-4 h-4" />
+              <span className="truncate max-w-full">{item.label}</span>
+            </button>
+          );
+        })}
+      </nav>
 
       {/* Modals */}
       {activeModal === 'specialist' && (

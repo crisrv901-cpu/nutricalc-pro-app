@@ -63,7 +63,7 @@ export default function EvaluationPanel({
   return (
     <div className="space-y-5">
       {/* 1. Datos Antropométricos */}
-      <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs">
+      <section className="rounded-2xl border border-[#CBD5E1] dark:border-slate-800 bg-white dark:bg-[#111827] p-5 shadow-2xs">
         <div className="flex items-center justify-between gap-2 mb-4">
           <div className="flex items-center gap-2">
             <span className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
@@ -91,11 +91,12 @@ export default function EvaluationPanel({
               Nombre del paciente
             </label>
             <input
+              id="patient-name-input"
               type="text"
               value={patient.name}
               onChange={(e) => handleField('name', e.target.value)}
               placeholder="Ej. Camila Paredes"
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500"
+              className="w-full h-11 sm:h-10 px-3 rounded-xl border border-[#CBD5E1] dark:border-slate-700 bg-[#F1F5F9] dark:bg-slate-900 text-base sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#115E59]/30 focus:border-[#115E59]"
             />
           </div>
 
@@ -112,10 +113,10 @@ export default function EvaluationPanel({
                   key={opt.id}
                   type="button"
                   onClick={() => handleField('sex', opt.id)}
-                  className={`py-2 px-3 rounded-lg text-xs font-semibold border transition cursor-pointer ${
+                  className={`h-11 sm:h-10 px-3 rounded-xl text-sm sm:text-xs font-semibold border transition cursor-pointer ${
                     patient.sex === opt.id
-                      ? 'border-emerald-600 bg-emerald-600 text-white shadow-xs'
-                      : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
+                      ? 'border-[#115E59] bg-[#115E59] text-white shadow-2xs'
+                      : 'border-[#CBD5E1] dark:border-slate-700 bg-[#F1F5F9] dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                   }`}
                 >
                   {opt.label}
@@ -134,7 +135,7 @@ export default function EvaluationPanel({
               max="110"
               value={patient.age}
               onChange={(e) => handleField('age', e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500"
+              className="w-full h-11 sm:h-10 px-3 rounded-xl border border-[#CBD5E1] dark:border-slate-700 bg-[#F1F5F9] dark:bg-slate-900 text-base sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#115E59]/30 focus:border-[#115E59]"
             />
           </div>
 
@@ -149,7 +150,7 @@ export default function EvaluationPanel({
               max="300"
               value={patient.weightKg}
               onChange={(e) => handleField('weightKg', e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500"
+              className="w-full h-11 sm:h-10 px-3 rounded-xl border border-[#CBD5E1] dark:border-slate-700 bg-[#F1F5F9] dark:bg-slate-900 text-base sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#115E59]/30 focus:border-[#115E59]"
             />
           </div>
 
@@ -164,7 +165,7 @@ export default function EvaluationPanel({
               max="240"
               value={patient.heightCm}
               onChange={(e) => handleField('heightCm', e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500"
+              className="w-full h-11 sm:h-10 px-3 rounded-xl border border-[#CBD5E1] dark:border-slate-700 bg-[#F1F5F9] dark:bg-slate-900 text-base sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#115E59]/30 focus:border-[#115E59]"
             />
           </div>
 
@@ -183,14 +184,14 @@ export default function EvaluationPanel({
               value={patient.waistCm}
               onChange={(e) => handleField('waistCm', e.target.value)}
               placeholder="Ej. 78"
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500"
+              className="w-full h-11 sm:h-10 px-3 rounded-xl border border-[#CBD5E1] dark:border-slate-700 bg-[#F1F5F9] dark:bg-slate-900 text-base sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#115E59]/30 focus:border-[#115E59]"
             />
           </div>
         </div>
       </section>
 
       {/* 2. Actividad Física y Objetivo Clínico */}
-      <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs space-y-5">
+      <section className="rounded-2xl border border-[#CBD5E1] dark:border-slate-800 bg-white dark:bg-[#111827] p-5 shadow-2xs space-y-5">
         <div>
           <div className="flex items-center gap-2 mb-3">
             <span className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
@@ -514,11 +515,12 @@ export default function EvaluationPanel({
         </div>
 
         <textarea
+          id="clinical-notes-textarea"
           rows={4}
           value={patient.notes}
           onChange={(e) => handleField('notes', e.target.value)}
           placeholder="Ej. Priorizar proteínas magras en cada comida, consumir 2.5 L de agua diarios, evitar ultraprocesados y azúcares añadidos..."
-          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-slate-900 dark:text-white leading-relaxed focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500"
+          className="w-full px-3.5 py-2.5 rounded-xl border border-[#CBD5E1] dark:border-slate-700 bg-[#F1F5F9] dark:bg-slate-900 text-base sm:text-sm text-slate-900 dark:text-white leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#115E59]/30 focus:border-[#115E59]"
         />
 
         <button
