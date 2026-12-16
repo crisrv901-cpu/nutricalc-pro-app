@@ -65,11 +65,8 @@ export default function App() {
       if (result.valid) {
         const next = saveLicense(titular, clave, result.source);
         setLicense(next);
-        params.delete('titular');
-        params.delete('clave');
-        const remaining = params.toString();
-        const cleanUrl = `${window.location.pathname}${remaining ? `?${remaining}` : ''}${window.location.hash}`;
-        window.history.replaceState({}, '', cleanUrl);
+        setActiveModal((prev) => (prev === 'license' ? null : prev));
+        window.history.replaceState({}, document.title, window.location.pathname);
         showToast(`¡Licencia Pro activada automáticamente para ${next.holder}!`);
       } else {
         showToast(result.error || 'El enlace de activación no es válido.', 'warning');

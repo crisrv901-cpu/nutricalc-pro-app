@@ -130,7 +130,7 @@ export default function LicenseModal({ license, onActivate, onDeactivate, onClos
                       setInputKey(e.target.value);
                       setError('');
                     }}
-                    placeholder="NUTRI-XXXX-XXXX-XXXX o clave de pasarela"
+                    placeholder="NUTRICAL-XXXX-XXXX-XXXX"
                     className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-mono uppercase text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
                   />
                   {error && <p className="text-xs text-rose-600 mt-1.5">{error}</p>}

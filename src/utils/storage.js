@@ -83,12 +83,13 @@ export function savePatients(list) {
   localStorage.setItem(KEYS.PATIENTS, JSON.stringify(list));
 }
 
-const LICENSE_SECRET_PREFIX = 'VITAKIT-STUDIO-PERU-2026-SECRET';
+const MASTER_SECRET = 'VITAKIT-STUDIO-PERU-2026-SECRET';
+const APP_LICENSE_PREFIX = 'NUTRICAL';
 export const GATEWAY_VERIFY_URL = 'https://api.gumroad.com/v2/licenses/verify';
 
 export function isOfflineLicenseKey(rawKey) {
-  const normalizedKey = String(rawKey || '').trim().toUpperCase();
-  return normalizedKey.startsWith('NUTRI-') || normalizedKey.startsWith('PACKCLINICO-');
+  const cleanKey = String(rawKey || '').trim().toUpperCase();
+  return cleanKey.startsWith(`${APP_LICENSE_PREFIX}-`);
 }
 
 async function sha256HexUpper(text) {
@@ -100,24 +101,21 @@ async function sha256HexUpper(text) {
     .toUpperCase();
 }
 
-export async function computeLicenseKey(prefix, clientInput) {
-  const normalizedClient = String(clientInput || '').trim().toLowerCase();
-  if (!normalizedClient) return '';
-  const hash = await sha256HexUpper(`${LICENSE_SECRET_PREFIX}|${prefix}|${normalizedClient}`);
-  return `${prefix}-${hash.slice(0, 4)}-${hash.slice(4, 8)}-${hash.slice(8, 12)}`;
+export async function computeLicenseKey(titular) {
+  const cleanName = String(titular || '').trim().toUpperCase();
+  if (!cleanName) return '';
+  const payload = `${APP_LICENSE_PREFIX}:${cleanName}:${MASTER_SECRET}`;
+  const hash = await sha256HexUpper(payload);
+  return `${APP_LICENSE_PREFIX}-${hash.slice(0, 4)}-${hash.slice(4, 8)}-${hash.slice(8, 12)}`;
 }
 
-export async function validateOfflineLicense(clientInput, rawKey) {
-  const normalizedClient = String(clientInput || '').trim().toLowerCase();
-  const normalizedKey = String(rawKey || '').trim().toUpperCase();
-  if (!normalizedClient || !normalizedKey) return false;
+export async function validateOfflineLicense(titular, clave) {
+  const cleanName = String(titular || '').trim().toUpperCase();
+  const cleanKey = String(clave || '').trim().toUpperCase();
+  if (!cleanName || !cleanKey) return false;
 
-  const [expectedNutri, expectedPack] = await Promise.all([
-    computeLicenseKey('NUTRI', normalizedClient),
-    computeLicenseKey('PACKCLINICO', normalizedClient),
-  ]);
-
-  return normalizedKey === expectedNutri || normalizedKey === expectedPack;
+  const expectedKey = await computeLicenseKey(cleanName);
+  return cleanKey === expectedKey;
 }
 
 export async function validateGatewayLicense(rawKey) {
