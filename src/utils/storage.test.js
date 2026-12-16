@@ -1,15 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { computeLicenseKey, validateLicense, validateOfflineLicense } from './storage';
 
-describe('Dual license validation (VitaKit Admin NUTRICAL SHA-256 & gateway)', () => {
+describe('Dual license validation (VitaKit Admin NUTRICALC SHA-256 & gateway)', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
   });
 
-  it('validates NUTRICAL-XXXX-XXXX-XXXX keys bound to uppercase trimmed holder', async () => {
+  it('validates NUTRICALC-XXXX-XXXX-XXXX keys bound to uppercase trimmed holder', async () => {
     const key = await computeLicenseKey('Dra. Valeria Mendoza');
-    expect(key).toMatch(/^NUTRICAL-[A-F0-9]{4}-[A-F0-9]{4}-[A-F0-9]{4}$/);
+    expect(key).toMatch(/^NUTRICALC-[A-F0-9]{4}-[A-F0-9]{4}-[A-F0-9]{4}$/);
 
     await expect(validateOfflineLicense('  dra. valeria mendoza ', key)).resolves.toBe(true);
     await expect(validateOfflineLicense('DRA. VALERIA MENDOZA', key.toLowerCase())).resolves.toBe(
@@ -21,12 +21,12 @@ describe('Dual license validation (VitaKit Admin NUTRICAL SHA-256 & gateway)', (
     expect(res).toEqual({ valid: true, source: 'offline' });
   });
 
-  it('rejects empty holder or invalid NUTRICAL keys', async () => {
+  it('rejects empty holder or invalid NUTRICALC keys', async () => {
     const key = await computeLicenseKey('Lic. Valeria Mendoza');
     const fail = await validateLicense('', key);
     expect(fail.valid).toBe(false);
 
-    const mismatch = await validateLicense('Lic. Valeria Mendoza', 'NUTRICAL-0000-0000-0000');
+    const mismatch = await validateLicense('Lic. Valeria Mendoza', 'NUTRICALC-0000-0000-0000');
     expect(mismatch.valid).toBe(false);
   });
 

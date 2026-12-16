@@ -84,7 +84,7 @@ export function savePatients(list) {
 }
 
 const MASTER_SECRET = 'VITAKIT-STUDIO-PERU-2026-SECRET';
-const APP_LICENSE_PREFIX = 'NUTRICAL';
+const APP_LICENSE_PREFIX = 'NUTRICALC';
 export const GATEWAY_VERIFY_URL = 'https://api.gumroad.com/v2/licenses/verify';
 
 export function isOfflineLicenseKey(rawKey) {

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { History, PieChart, Scale, ShieldCheck } from 'lucide-react';
 import Header from './components/Header';
 import QuickActionsBar from './components/QuickActionsBar';
@@ -42,6 +42,60 @@ export default function App() {
   const [activeModal, setActiveModal] = useState(null); // 'specialist' | 'history' | 'license' | null
   const [toast, setToast] = useState(null);
 
+  const stateRef = useRef({ activeModal: null, activeTab: 'evaluation' });
+  stateRef.current = { activeModal, activeTab: mobileTab };
+  const lastBackPressRef = useRef(0);
+
+  const openModal = (modalName) => {
+    window.history.pushState({ vitakitStep: Date.now() }, '', window.location.href);
+    setActiveModal(modalName);
+  };
+
+  const selectTab = (tabId) => {
+    if (tabId !== mobileTab) {
+      window.history.pushState({ vitakitStep: Date.now() }, '', window.location.href);
+    }
+    setMobileTab(tabId);
+  };
+
+  // Guardia de historial anclada con useRef para el botón Atrás físico/gestual
+  useEffect(() => {
+    window.history.pushState({ vitakitAnchor: true }, '', window.location.href);
+
+    const onPopState = () => {
+      const current = stateRef.current;
+
+      // Prioridad 1: Cerrar modales / vistas previas abiertas
+      if (current.activeModal) {
+        lastBackPressRef.current = 0;
+        setActiveModal(null);
+        window.history.pushState({ vitakitAnchor: true }, '', window.location.href);
+        return;
+      }
+
+      // Prioridad 2: Volver de pestaña/sección secundaria a la principal
+      if (current.activeTab !== 'evaluation') {
+        lastBackPressRef.current = 0;
+        setMobileTab('evaluation');
+        window.history.pushState({ vitakitAnchor: true }, '', window.location.href);
+        return;
+      }
+
+      // Prioridad 3: En pantalla principal, exigir doble toque en < 2s para salir
+      const now = Date.now();
+      if (now - lastBackPressRef.current < 2000) {
+        return;
+      }
+
+      lastBackPressRef.current = now;
+      window.history.pushState({ vitakitAnchor: true }, '', window.location.href);
+      showToast('Presiona Atrás nuevamente para salir', 'info');
+    };
+
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
   useEffect(() => {
     const root = document.documentElement;
     if (theme === 'dark') {
@@ -66,7 +120,11 @@ export default function App() {
         const next = saveLicense(titular, clave, result.source);
         setLicense(next);
         setActiveModal((prev) => (prev === 'license' ? null : prev));
-        window.history.replaceState({}, document.title, window.location.pathname);
+        window.history.replaceState(
+          window.history.state || { vitakitAnchor: true },
+          document.title,
+          window.location.pathname
+        );
         showToast(`¡Licencia Pro activada automáticamente para ${next.holder}!`);
       } else {
         showToast(result.error || 'El enlace de activación no es válido.', 'warning');
@@ -120,7 +178,7 @@ export default function App() {
         `Límite gratuito de ${FREE_PATIENT_LIMIT} pacientes alcanzado. Activa Licencia Pro.`,
         'warning'
       );
-      setActiveModal('license');
+      openModal('license');
       return;
     }
 
@@ -150,7 +208,7 @@ export default function App() {
   const handleLoadPatient = (record) => {
     setPatient({ ...record.patient, id: record.id });
     setMacros(record.macros);
-    setMobileTab('evaluation');
+    selectTab('evaluation');
     showToast(`Evaluación de ${record.patient.name || 'paciente'} cargada.`);
   };
 
@@ -203,14 +261,14 @@ export default function App() {
 
   const handleNewEvaluationFocus = () => {
     handleResetNewPatient();
-    setMobileTab('evaluation');
+    selectTab('evaluation');
     setTimeout(() => {
       document.getElementById('patient-name-input')?.focus();
     }, 60);
   };
 
   const handleFocusObservations = () => {
-    setMobileTab('evaluation');
+    selectTab('evaluation');
     setTimeout(() => {
       const textarea = document.getElementById('clinical-notes-textarea');
       if (textarea) {
@@ -235,12 +293,12 @@ export default function App() {
         patientCount={patients.length}
         theme={theme}
         activeTab={mobileTab}
-        onSelectTab={setMobileTab}
+        onSelectTab={selectTab}
         onLoadPatient={handleLoadPatient}
         onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
-        onOpenSpecialist={() => setActiveModal('specialist')}
-        onOpenHistory={() => setActiveModal('history')}
-        onOpenLicense={() => setActiveModal('license')}
+        onOpenSpecialist={() => openModal('specialist')}
+        onOpenHistory={() => openModal('history')}
+        onOpenLicense={() => openModal('license')}
       />
 
       {/* Main Clinical Workspace */}
@@ -250,7 +308,7 @@ export default function App() {
           onFocusObservations={handleFocusObservations}
           onExportPdf={handleQuickExportPdf}
           whatsappUrl={whatsappUrl}
-          onOpenHistory={() => setActiveModal('history')}
+          onOpenHistory={() => openModal('history')}
         />
 
         <KpiSummaryGrid patient={patient} metrics={metrics} patients={patients} />
@@ -306,14 +364,14 @@ export default function App() {
               type="button"
               onClick={() => {
                 if (item.id === 'history') {
-                  setActiveModal('history');
+                  openModal('history');
                   return;
                 }
                 if (item.id === 'profile') {
-                  setActiveModal('specialist');
+                  openModal('specialist');
                   return;
                 }
-                setMobileTab(item.id);
+                selectTab(item.id);
               }}
               className={`flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-full text-[10px] font-semibold transition cursor-pointer ${
                 isActive
@@ -335,7 +393,7 @@ export default function App() {
           isPro={license.active}
           onSave={handleSaveSpecialist}
           onClose={() => setActiveModal(null)}
-          onOpenLicense={() => setActiveModal('license')}
+          onOpenLicense={() => openModal('license')}
         />
       )}
 
@@ -347,7 +405,7 @@ export default function App() {
           onDeletePatient={handleDeletePatient}
           onImportPatients={handleImportPatients}
           onClose={() => setActiveModal(null)}
-          onOpenLicense={() => setActiveModal('license')}
+          onOpenLicense={() => openModal('license')}
         />
       )}
 
